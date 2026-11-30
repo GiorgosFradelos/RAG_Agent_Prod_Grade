@@ -27,7 +27,7 @@ flowchart LR
     API --> QE
 ```
 
-The UI only talks to the API. Ingestion can take minutes on the free tier, so it is handed to Inngest. Queries take seconds, so they are answered directly. Both paths call the same core module, [`pipeline.py`](src/rag_production_agent/pipeline.py).
+The UI only talks to the API. Ingestion can take minutes on the free tier, so it is handed to Inngest. Queries take seconds, so they are answered directly. Both paths call the same core module, [`rag.py`](src/rag_production_agent/rag.py).
 
 | Layer | Technology |
 |---|---|
@@ -84,7 +84,7 @@ npx inngest-cli@latest dev -u http://127.0.0.1:8000/api/inngest --no-discovery
 ```
 
 ```bash
-uv run streamlit run src/rag_production_agent/ui/app.py
+uv run streamlit run src/rag_production_agent/ui.py
 ```
 
 | Service | URL |
@@ -117,7 +117,7 @@ The same query flow is also available as the Inngest function `rag/query_pdf_ai`
 - **Embedding rate limits.** A sliding-window limiter keeps embedding requests within the Gemini tokens- and requests-per-minute quota. Quota errors (429) are retried with exponential backoff and jitter. Large documents ingest slowly but reliably instead of failing.
 - **Checkpointed ingestion.** Finished batches are saved by Inngest. If a step fails, only that batch is retried, never the whole document.
 - **Idempotent uploads.** Each upload is fingerprinted by its contents (SHA-256). The UI sends it only once, and the event ID makes Inngest drop duplicate sends.
-- **Swappable providers.** The pipeline depends only on small `Embedder`, `LLM` and `VectorStore` interfaces. Gemini, Groq and Azure OpenAI are adapters picked in config.
+- **Swappable providers.** Gemini, Groq or Azure OpenAI are chosen in config (`EMBED_PROVIDER`, `LLM_PROVIDER`). The pipeline functions also accept the embedder, store and LLM as arguments, so tests run with fakes and no API keys.
 - **Safety checks.** The store refuses to start if the collection's vector size doesn't match the embedding model. Upload filenames are sanitised. Health (`/health`) and readiness (`/ready`) endpoints are ready for container orchestrators.
 - **Grounded answers.** The system prompt limits the model to the retrieved context, which reduces hallucination.
 
@@ -127,23 +127,19 @@ The same query flow is also available as the Inngest function `rag/query_pdf_ai`
 
 ```
 src/rag_production_agent/
-├── config.py           # Typed settings (env / .env)
-├── models.py           # Pydantic models shared across layers
-├── prompts.py          # Versioned prompt templates
-├── pipeline.py         # The RAG core: chunk, index, retrieve, generate, answer
-├── workflows.py        # Inngest functions (thin wrappers around pipeline)
-├── api.py              # FastAPI: /health, /ready, /ingest, /query + Inngest endpoint
-├── ingestion/
-│   └── loader.py       # PDF → pages → sentence-aware chunks
-├── providers/
-│   ├── base.py         # Embedder / LLM interfaces
-│   ├── ratelimit.py    # Token batching, sliding-window limiter, retry
-│   ├── gemini.py  groq.py  azure_openai.py  chat.py
-├── store/
-│   ├── base.py         # VectorStore interface
-│   └── qdrant.py
-└── ui/app.py           # Streamlit frontend
+├── config.py         # All settings, typed, from env / .env
+├── models.py         # Data shapes: Document, SearchResult, Answer
+├── ingestion.py      # PDF → overlapping, sentence-aware chunks
+├── embeddings.py     # Text → vectors, with batching, rate limiting and retries
+├── vector_store.py   # Qdrant: store and search vectors
+├── llm.py            # Versioned prompt + the LLM call
+├── rag.py            # The pipeline: chunk, index, search, generate, answer
+├── inngest_functions.py  # Inngest functions (durable versions of the pipeline steps)
+├── api.py            # FastAPI: /health, /ready, /ingest, /query + Inngest endpoint
+└── ui.py             # Streamlit frontend (talks only to the API)
 ```
+
+**Reading order:** `rag.py` first: it is the whole system in about 100 lines. Then the modules it calls (`ingestion`, `embeddings`, `vector_store`, `llm`), and finally the two ways in: `api.py` (HTTP) and `inngest_functions.py` (Inngest).
 
 ---
 

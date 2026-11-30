@@ -2600,7 +2600,7 @@ wheels = [
 
 [[package]]
 name = "rag-production-agent"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
@@ -2615,6 +2615,7 @@ dependencies = [
     { name = "qdrant-client" },
     { name = "requests" },
     { name = "streamlit" },
+    { name = "tenacity" },
     { name = "uvicorn" },
 ]
 
@@ -2647,6 +2648,7 @@ requires-dist = [
     { name = "qdrant-client", specifier = ">=1.20.0" },
     { name = "requests", specifier = ">=2.34.2" },
     { name = "streamlit", specifier = ">=1.67.0" },
+    { name = "tenacity", specifier = ">=9.2.1" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
 provides-extras = ["azure"]

@@ -24,7 +24,7 @@ services:
 
   ui:
     build: .
-    command: ["streamlit", "run", "/app/.venv/lib/python3.13/site-packages/rag_production_agent/ui/app.py",
+    command: ["streamlit", "run", "/app/.venv/lib/python3.13/site-packages/rag_production_agent/ui.py",
               "--server.address=0.0.0.0", "--server.port=8501"]
     environment:
       API_URL: http://api:8000
