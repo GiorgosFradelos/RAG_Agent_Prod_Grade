@@ -1,6 +1,6 @@
 [project]
 name = "rag-production-agent"
-version = "0.2.0"
+version = "0.3.0"
 description = "Production-grade RAG over PDFs: FastAPI, Inngest, Qdrant, Gemini and Groq."
 readme = "README.md"
 authors = [
@@ -20,11 +20,9 @@ dependencies = [
     "qdrant-client>=1.20.0",
     "requests>=2.34.2",
     "streamlit>=1.67.0",
+    "tenacity>=9.2.1",
     "uvicorn>=0.54.0",
 ]
-
-[project.scripts]
-rag-api = "rag_production_agent.api:run"
 
 [project.optional-dependencies]
 azure = [
@@ -49,6 +47,7 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["SIM108"]  # prefer a readable if/else over a long one-line ternary
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
