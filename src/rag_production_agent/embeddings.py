@@ -99,20 +99,14 @@ class Embedder:
 
 @lru_cache  # one embedder per process, so every request shares the same rate limiter
 def get_embedder() -> Embedder:
+    # Imported here, not at the top: loading Google's SDK is slow, and tests never need it.
+    from llama_index.embeddings.google_genai import GoogleGenAIEmbedding
+
     s = get_settings()
-    if s.embed_provider == "azure":
-        from llama_index.embeddings.azure_openai import AzureOpenAIEmbedding
-
-        client = AzureOpenAIEmbedding(
-            model=s.azure_openai_embed_model,
-            azure_deployment=s.azure_openai_embed_deployment,
-            azure_endpoint=s.azure_openai_endpoint,
-            api_key=secret(s.azure_openai_api_key),
-            api_version=s.azure_openai_api_version,
-        )
-    else:
-        from llama_index.embeddings.gemini import GeminiEmbedding
-
-        client = GeminiEmbedding(model_name=s.gemini_embed_model, api_key=secret(s.gemini_api_key))
-
+    client = GoogleGenAIEmbedding(
+        model_name=s.gemini_embed_model,
+        api_key=secret(s.gemini_api_key),
+        # Send each of our batches as one API request, so the rate limiter's request count is accurate
+        embed_batch_size=100,
+    )
     return Embedder(client.get_text_embedding_batch, tpm=s.embed_tpm_limit, rpm=s.embed_rpm_limit)

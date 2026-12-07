@@ -2,7 +2,6 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -11,23 +10,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Which providers to use
-    embed_provider: Literal["gemini", "azure"] = "gemini"
-    llm_provider: Literal["groq", "azure"] = "groq"
-
     # Gemini (embeddings) and Groq (LLM)
     gemini_api_key: SecretStr | None = None
     gemini_embed_model: str = "models/gemini-embedding-001"
     groq_api_key: SecretStr | None = None
     groq_model: str = "openai/gpt-oss-120b"
-
-    # Azure OpenAI (optional, needs `uv sync --extra azure`)
-    azure_openai_endpoint: str | None = None
-    azure_openai_api_key: SecretStr | None = None
-    azure_openai_api_version: str = "2024-10-21"
-    azure_openai_chat_deployment: str | None = None
-    azure_openai_embed_deployment: str | None = None
-    azure_openai_embed_model: str = "text-embedding-3-small"
 
     # Must match the embedding model's output size (gemini-embedding-001 → 3072)
     embed_dim: int = 3072
