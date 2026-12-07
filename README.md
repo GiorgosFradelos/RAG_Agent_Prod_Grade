@@ -2,7 +2,7 @@
 
 Ask questions about your PDFs and get answers grounded in their content.
 
-Upload a document, and it is chunked, embedded with **Gemini** and stored in **Qdrant**. Ask a question, and the most relevant chunks are retrieved and passed to an LLM served by **Groq**, which answers using only that context. Long-running ingestion runs as a durable **Inngest** workflow: it is retried, checkpointed and observable. Providers are swappable: **Azure OpenAI** works for both embeddings and generation through a config setting.
+Upload a document, and it is chunked, embedded with **Gemini** and stored in **Qdrant**. Ask a question, and the most relevant chunks are retrieved and passed to an LLM served by **Groq**, which answers using only that context. Long-running ingestion runs as a durable **Inngest** workflow: it is retried, checkpointed and observable.
 
 ---
 
@@ -35,9 +35,9 @@ The UI only talks to the API. Ingestion can take minutes on the free tier, so it
 | Orchestration | Inngest (durable steps, retries, run history) |
 | API | FastAPI + Uvicorn |
 | Parsing & chunking | LlamaIndex `PDFReader` + `SentenceSplitter` (1000 tokens, 200 overlap) |
-| Embeddings | Gemini `gemini-embedding-001` (3072-dim), or Azure OpenAI |
+| Embeddings | Gemini `gemini-embedding-001` (3072-dim) |
 | Vector store | Qdrant (cosine similarity) |
-| LLM | Groq: `openai/gpt-oss-120b`, or Azure OpenAI |
+| LLM | Groq: `openai/gpt-oss-120b` |
 | Config | `pydantic-settings` (typed, from env / `.env`) |
 | Packaging | uv, Docker (multi-stage, non-root), docker-compose |
 
@@ -55,7 +55,7 @@ The UI only talks to the API. Ingestion can take minutes on the free tier, so it
 ### 1. Install
 
 ```bash
-uv sync                 # add --extra azure for the Azure OpenAI providers
+uv sync
 cp .env.example .env    # then fill in GEMINI_API_KEY and GROQ_API_KEY
 ```
 
@@ -117,7 +117,7 @@ The same query flow is also available as the Inngest function `rag/query_pdf_ai`
 - **Embedding rate limits.** A sliding-window limiter keeps embedding requests within the Gemini tokens- and requests-per-minute quota. Quota errors (429) are retried with exponential backoff and jitter. Large documents ingest slowly but reliably instead of failing.
 - **Checkpointed ingestion.** Finished batches are saved by Inngest. If a step fails, only that batch is retried, never the whole document.
 - **Idempotent uploads.** Each upload is fingerprinted by its contents (SHA-256). The UI sends it only once, and the event ID makes Inngest drop duplicate sends.
-- **Swappable providers.** Gemini, Groq or Azure OpenAI are chosen in config (`EMBED_PROVIDER`, `LLM_PROVIDER`). The pipeline functions also accept the embedder, store and LLM as arguments, so tests run with fakes and no API keys.
+- **Testable by design.** The pipeline functions accept the embedder, store and LLM as arguments, so tests run with fakes and no API keys. The `Embedder` wraps any `texts → vectors` function, so changing the embedding provider touches one function.
 - **Safety checks.** The store refuses to start if the collection's vector size doesn't match the embedding model. Upload filenames are sanitised. Health (`/health`) and readiness (`/ready`) endpoints are ready for container orchestrators.
 - **Grounded answers.** The system prompt limits the model to the retrieved context, which reduces hallucination.
 

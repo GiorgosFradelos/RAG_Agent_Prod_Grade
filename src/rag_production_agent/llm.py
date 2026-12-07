@@ -38,19 +38,8 @@ class LLM:
 
 @lru_cache
 def get_llm() -> LLM:
-    s = get_settings()
-    if s.llm_provider == "azure":
-        from llama_index.llms.azure_openai import AzureOpenAI
-
-        return LLM(
-            AzureOpenAI(
-                engine=s.azure_openai_chat_deployment,
-                azure_endpoint=s.azure_openai_endpoint,
-                api_key=secret(s.azure_openai_api_key),
-                api_version=s.azure_openai_api_version,
-            )
-        )
-
+    # Imported here, not at the top: tests use a fake LLM and never load the Groq SDK.
     from llama_index.llms.groq import Groq
 
+    s = get_settings()
     return LLM(Groq(model=s.groq_model, api_key=secret(s.groq_api_key)))
